@@ -28,6 +28,10 @@ appimageTools.wrapType2 {
     python3
   ];
 
+  profile = ''
+        export PATH="${lib.makeBinPath [ python3 umu-launcher wineWow64Packages.staging winetricks ]}:$PATH"
+  '';
+
   extraInstallCommands = ''
     install -Dm644 ${appimageContents}/usr/share/icons/hicolor/512x512/apps/hydralauncher.png \
       $out/share/icons/hicolor/512x512/apps/hydralauncher.png
