@@ -15,7 +15,6 @@
     overlays.default = final: prev: {
       helium = final.callPackage ./pkgs/helium.nix {};
       yandex-browser = final.callPackage ./pkgs/yandex-browser.nix {};
-      hydralauncher = final.callPackage ./pkgs/hydralauncher.nix {};
     };
 
     packages = forAllSystems (system: let
@@ -26,7 +25,7 @@
       };
     in
       {
-        inherit (pkgs) helium hydralauncher;
+        inherit (pkgs) helium;
         default = pkgs.helium;
       }
       // nixpkgs.lib.optionalAttrs (system == "x86_64-linux") {
