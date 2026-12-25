@@ -7,6 +7,7 @@
   wineWow64Packages,
   winetricks,
   python3,
+  makeWrapper,
 }:
 let
   pname = "hydralauncher";
@@ -40,6 +41,10 @@ appimageTools.wrapType2 {
       $out/share/applications/hydralauncher.desktop
     substituteInPlace $out/share/applications/hydralauncher.desktop \
       --replace-fail 'Exec=AppRun' 'Exec=${placeholder "out"}/bin/hydralauncher'
+
+    source ${makeWrapper}/nix-support/setup-hook
+    wrapProgram $out/bin/hydralauncher \
+      --prefix PATH : ${lib.makeBinPath [ python3 umu-launcher wineWow64Packages.staging winetricks ]}
   '';
 
   passthru.updateScript = nix-update-script { };
