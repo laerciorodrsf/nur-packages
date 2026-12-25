@@ -1,0 +1,75 @@
+{
+  lib,
+  fetchurl,
+  appimageTools,
+  stdenv,
+  _experimental-update-script-combinators,
+  nix-update-script,
+  widevine-cdm,
+  enableWideVine ? false,
+}: let
+  repo = "https://github.com/imputnet/helium-linux";
+in
+  appimageTools.wrapAppImage rec {
+    pname = "helium";
+    version = "0.23.1.1";
+
+    src = appimageTools.extract {
+      inherit pname version;
+      src = let
+        sourceMap = {
+          x86_64-linux = fetchurl {
+            url = "${repo}/releases/download/${version}/helium-${version}-x86_64.AppImage";
+            hash = "sha256-wnixBfFwhBQCVGAizUwTXXyxfsbfLhK9olcHcfwMsLY=";
+          };
+          aarch64-linux = fetchurl {
+            url = "${repo}/releases/download/${version}/helium-${version}-arm64.AppImage";
+            hash = "sha256-0bmYfjVev31rRZOQcoL+tQ4E3SEJb5I1kR0zi1p+31g=";
+          };
+        };
+      in
+        sourceMap.${stdenv.hostPlatform.system}
+        or (throw "Unsupported system: ${stdenv.hostPlatform.system}");
+
+      postExtract =
+        lib.optionalString enableWideVine
+        ''
+          mkdir -p $out/opt/helium/WidevineCdm
+          cp -a ${widevine-cdm}/share/google/chrome/WidevineCdm/* $out/opt/helium/WidevineCdm/
+        '';
+    };
+
+    passthru.updateScript = _experimental-update-script-combinators.sequence [
+      (nix-update-script {
+        attrPath = "helium";
+        extraArgs = ["--system" "x86_64-linux" "--flake" "--url" repo];
+      })
+      (nix-update-script {
+        attrPath = "helium";
+        extraArgs = ["--system" "aarch64-linux" "--version" "skip" "--flake" "--url" repo];
+      })
+    ];
+
+    extraInstallCommands = ''
+      mkdir -p "$out/share/applications"
+      mkdir -p "$out/share/lib/helium"
+      cp -r ${src}/opt/helium/locales "$out/share/lib/helium"
+      cp -r ${src}/usr/share/* "$out/share"
+      cp "${src}/${pname}.desktop" "$out/share/applications/"
+      substituteInPlace "$out/share/applications/${pname}.desktop" \
+        --replace-fail 'Exec=helium %U' 'Exec=${meta.mainProgram} %U'
+    '';
+
+    meta = {
+      sourceProvenance = with lib.sourceTypes; [binaryNativeCode];
+      description = "Private, fast, and honest web browser based on Chromium";
+      homepage = "https://github.com/imputnet/helium-chromium";
+      changelog = "https://github.com/imputnet/helium-linux/releases/tag/${version}";
+      platforms = ["x86_64-linux" "aarch64-linux"];
+      license =
+        if enableWideVine
+        then lib.licenses.unfree
+        else lib.licenses.gpl3;
+      mainProgram = "helium";
+    };
+  }
