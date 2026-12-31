@@ -9,7 +9,7 @@
     self,
     nixpkgs,
   }: let
-    systems = ["x86_64-linux" "aarch64-linux"];
+    systems = ["x86_64-linux"];
     forAllSystems = nixpkgs.lib.genAttrs systems;
   in {
     overlays.default = final: prev: {
@@ -23,13 +23,9 @@
         config.allowUnfree = true;
         overlays = [self.overlays.default];
       };
-    in
-      {
-        inherit (pkgs) helium;
-        default = pkgs.helium;
-      }
-      // nixpkgs.lib.optionalAttrs (system == "x86_64-linux") {
-        inherit (pkgs) yandex-browser;
-      });
+    in {
+      inherit (pkgs) helium yandex-browser;
+      default = pkgs.helium;
+    });
   };
 }

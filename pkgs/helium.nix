@@ -2,8 +2,6 @@
   lib,
   fetchurl,
   appimageTools,
-  stdenv,
-  _experimental-update-script-combinators,
   nix-update-script,
   widevine-cdm,
   enableWideVine ? false,
@@ -12,24 +10,14 @@
 in
   appimageTools.wrapAppImage rec {
     pname = "helium";
-    version = "0.23.1.1";
+    version = "0.23.4.1";
 
     src = appimageTools.extract {
       inherit pname version;
-      src = let
-        sourceMap = {
-          x86_64-linux = fetchurl {
-            url = "${repo}/releases/download/${version}/helium-${version}-x86_64.AppImage";
-            hash = "sha256-wnixBfFwhBQCVGAizUwTXXyxfsbfLhK9olcHcfwMsLY=";
-          };
-          aarch64-linux = fetchurl {
-            url = "${repo}/releases/download/${version}/helium-${version}-arm64.AppImage";
-            hash = "sha256-0bmYfjVev31rRZOQcoL+tQ4E3SEJb5I1kR0zi1p+31g=";
-          };
-        };
-      in
-        sourceMap.${stdenv.hostPlatform.system}
-        or (throw "Unsupported system: ${stdenv.hostPlatform.system}");
+      src = fetchurl {
+        url = "${repo}/releases/download/${version}/helium-${version}-x86_64.AppImage";
+        hash = "sha256-6ZR36v3U5pecXNxpZRzKapBGi9h7g8PgeKO6KVoDaZs=";
+      };
 
       postExtract =
         lib.optionalString enableWideVine
@@ -39,16 +27,10 @@ in
         '';
     };
 
-    passthru.updateScript = _experimental-update-script-combinators.sequence [
-      (nix-update-script {
-        attrPath = "helium";
-        extraArgs = ["--system" "x86_64-linux" "--flake" "--url" repo];
-      })
-      (nix-update-script {
-        attrPath = "helium";
-        extraArgs = ["--system" "aarch64-linux" "--version" "skip" "--flake" "--url" repo];
-      })
-    ];
+    passthru.updateScript = nix-update-script {
+      attrPath = "helium";
+      extraArgs = ["--system" "x86_64-linux" "--flake" "--url" repo];
+    };
 
     extraInstallCommands = ''
       mkdir -p "$out/share/applications"
@@ -65,7 +47,7 @@ in
       description = "Private, fast, and honest web browser based on Chromium";
       homepage = "https://github.com/imputnet/helium-chromium";
       changelog = "https://github.com/imputnet/helium-linux/releases/tag/${version}";
-      platforms = ["x86_64-linux" "aarch64-linux"];
+      platforms = ["x86_64-linux"];
       license =
         if enableWideVine
         then lib.licenses.unfree
